@@ -1,5 +1,5 @@
 /* GINHAWA Environmental Dashboard - Object-Oriented Architecture
-   Includes interactive Green / Orange / Red pollution indicators on map clicks & searches. */
+   Unified Map, Location Details & API Workspace with Green / Orange / Red pollution indicators. */
 
 "use strict";
 
@@ -85,9 +85,6 @@ class PollutionIndicator {
     }[char]));
   }
 
-  /**
-   * Builds a Leaflet DivIcon for fixed regional sample dots.
-   */
   static createSampleIcon(aqi) {
     const status = this.fromAQI(aqi);
     return L.divIcon({
@@ -98,9 +95,6 @@ class PollutionIndicator {
     });
   }
 
-  /**
-   * Builds a prominent pulsing pin icon for clicked/searched locations.
-   */
   static createPinIcon(aqi, isLoading = false) {
     if (isLoading) {
       return L.divIcon({
@@ -124,9 +118,6 @@ class PollutionIndicator {
     });
   }
 
-  /**
-   * Generates rich popup HTML showing the Green / Orange / Red badge and PM2.5 details.
-   */
   static buildPopupHTML(name, airData, weatherData = null) {
     const aqi = airData?.main?.aqi ?? null;
     const status = this.fromAQI(aqi);
@@ -258,7 +249,6 @@ class MapController {
       osmLayer.on("tileerror", onTileError);
     }
 
-    // Regional boundary ring
     L.circle(this.center, {
       radius: 125000,
       color: "#54896a",
@@ -271,7 +261,6 @@ class MapController {
 
     setTimeout(() => this.map.invalidateSize(), 150);
 
-    // Click anywhere on the map to inspect pollution level
     this.map.on("click", (event) => {
       if (this.onLocationSelect) {
         this.onLocationSelect("Selected map location", event.latlng.lat, event.latlng.lng, false);
@@ -328,7 +317,6 @@ class MapController {
 
     this.clearSelectionOverlay();
 
-    // Soft colored zone circle around clicked point
     this.selectedZoneCircle = L.circle([lat, lon], {
       radius: 3500,
       color: status.color,
@@ -338,7 +326,6 @@ class MapController {
       interactive: false
     }).addTo(this.map);
 
-    // Pulsing Green / Orange / Red pin marker
     this.selectedMarker = L.marker([lat, lon], {
       icon: PollutionIndicator.createPinIcon(aqi, false),
       zIndexOffset: 1000
@@ -433,13 +420,10 @@ class GinhawaApp {
       const input = this.$("apiKey");
       if (input) input.value = this.api.apiKey;
       this.activateApi(this.api.apiKey);
-    } else {
-      this.restorePreselectedParamsOnly();
     }
   }
 
   bindEvents() {
-    // Discovery facts
     const nextFactBtn = this.$("nextFact");
     if (nextFactBtn) {
       nextFactBtn.addEventListener("click", () => {
@@ -451,7 +435,6 @@ class GinhawaApp {
       });
     }
 
-    // API controls
     const activateBtn = this.$("activateButton");
     if (activateBtn) activateBtn.addEventListener("click", () => this.activateApi());
 
@@ -468,7 +451,6 @@ class GinhawaApp {
       });
     }
 
-    // Search controls
     const searchBtn = this.$("searchButton");
     const searchInput = this.$("searchInput");
     if (searchBtn) searchBtn.addEventListener("click", () => this.searchLocation());
@@ -478,7 +460,6 @@ class GinhawaApp {
       });
     }
 
-    // Geolocation & Reset Map
     const locationBtn = this.$("locationButton");
     if (locationBtn) {
       locationBtn.addEventListener("click", () => this.locateUser());
@@ -489,16 +470,15 @@ class GinhawaApp {
       resetBtn.addEventListener("click", () => {
         this.mapController.resetView();
         this.selectedLocation = null;
-        this.resetDetailsLink();
+        this.resetDetailsPanel();
       });
     }
 
-    // Refresh buttons
-    [this.$("topRefresh"), this.$("tableRefresh")].filter(Boolean).forEach((btn) => {
-      btn.addEventListener("click", () => this.loadRegionalData());
-    });
+    const topRefreshBtn = this.$("topRefresh");
+    if (topRefreshBtn) {
+      topRefreshBtn.addEventListener("click", () => this.loadRegionalData());
+    }
 
-    // Mobile sidebar navigation
     if (this.$("menuToggle") && this.$("sidebar")) {
       this.$("menuToggle").addEventListener("click", () => this.$("sidebar").classList.toggle("open"));
     }
@@ -529,14 +509,12 @@ class GinhawaApp {
   }
 
   setRefreshButtonState(loading) {
-    [this.$("topRefresh"), this.$("tableRefresh")].filter(Boolean).forEach((btn) => {
-      btn.disabled = loading;
-    });
-    if (this.$("topRefresh")) {
-      this.$("topRefresh").innerHTML = loading
-        ? '<i data-lucide="loader-circle"></i><span>Refreshing</span>'
-        : '<i data-lucide="refresh-cw"></i><span>Refresh</span>';
-    }
+    const btn = this.$("topRefresh");
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.innerHTML = loading
+      ? '<i data-lucide="loader-circle"></i><span>Refreshing</span>'
+      : '<i data-lucide="refresh-cw"></i><span>Refresh</span>';
     if (window.lucide) lucide.createIcons();
   }
 
@@ -562,15 +540,6 @@ class GinhawaApp {
       this.setConnection(true, "Connected");
       this.setMessage("API connection successful. Loading regional data...", "success");
       await this.loadRegionalData();
-
-      // Check URL params for pre-selected place
-      const params = new URLSearchParams(window.location.search);
-      const selectedName = params.get("name");
-      const selectedLat = Number(params.get("lat"));
-      const selectedLon = Number(params.get("lon"));
-      if (selectedName && params.has("lat") && params.has("lon") && Number.isFinite(selectedLat) && Number.isFinite(selectedLon)) {
-        await this.selectLocation(selectedName, selectedLat, selectedLon, false);
-      }
 
       if (this.refreshTimer) clearInterval(this.refreshTimer);
       this.refreshTimer = setInterval(() => this.loadRegionalData(), this.REFRESH_INTERVAL);
@@ -608,7 +577,6 @@ class GinhawaApp {
     this.mapController.clearSampleMarkers();
     this.mapController.clearSelectionOverlay();
     this.selectedLocation = null;
-    this.resetDetailsLink();
     this.resetDetailsPanel();
   }
 
@@ -689,19 +657,19 @@ class GinhawaApp {
 
   async selectLocation(name, lat, lon, moveMap = true) {
     if (!this.api.hasKey()) {
-      this.setMessage("Connect your API key before selecting a location.", "error");
+      this.setMessage("Connect your API key in the API connection section below before selecting a location.", "error");
+      const settingsEl = this.$("settings");
+      if (settingsEl) settingsEl.scrollIntoView({ behavior: "smooth" });
       return;
     }
 
     this.selectedLocation = { name, lat, lon };
-    this.updateDetailsLink(name, lat, lon);
 
     if (this.$("selectedName")) this.$("selectedName").textContent = name;
     if (this.$("selectedCoordinates")) this.$("selectedCoordinates").textContent = `Latitude ${lat.toFixed(4)} · Longitude ${lon.toFixed(4)}`;
     if (this.$("recommendation")) this.$("recommendation").querySelector("p").textContent = "Loading the latest pollution reading...";
     this.setSelectedStatus(PollutionIndicator.FALLBACK, "Checking...");
 
-    // Show immediate loading pin on map
     this.mapController.showLoadingPin(name, lat, lon, moveMap);
 
     try {
@@ -709,10 +677,8 @@ class GinhawaApp {
       const aqi = air.main?.aqi;
       const status = PollutionIndicator.fromAQI(aqi);
 
-      // Update map pin and zone circle with Green / Orange / Red indicator
       this.mapController.showPollutionPin(name, lat, lon, air, weather);
 
-      // Update Location Details UI
       this.setSelectedStatus(status, `${status.tier} · ${status.name}`);
       if (this.$("detailAQI")) this.$("detailAQI").textContent = Number.isInteger(aqi) ? `${aqi}/5` : "--";
       if (this.$("detailTemp")) this.$("detailTemp").textContent = Number.isFinite(weather.main?.temp) ? `${weather.main.temp.toFixed(1)}°C` : "--";
@@ -815,27 +781,8 @@ class GinhawaApp {
     chip.className = `status-chip ${status.css}`;
   }
 
-  updateDetailsLink(name, lat, lon) {
-    const link = this.$("openLocationDetails");
-    if (!link) return;
-    const params = new URLSearchParams({ name, lat: String(lat), lon: String(lon) });
-    link.href = `location-details.html?${params.toString()}`;
-    const helperText = link.nextElementSibling;
-    if (helperText) {
-      helperText.textContent = `Selected: ${name} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
-    }
-  }
-
-  resetDetailsLink() {
-    const link = this.$("openLocationDetails");
-    if (!link) return;
-    link.href = "location-details.html";
-    const helperText = link.nextElementSibling;
-    if (helperText) helperText.textContent = "Select a point on the map first to inspect detailed metrics.";
-  }
-
   resetDetailsPanel() {
-    if (this.$("selectedName")) this.$("selectedName").textContent = "Choose a map point";
+    if (this.$("selectedName")) this.$("selectedName").textContent = "Click any place on the map";
     if (this.$("selectedCoordinates")) this.$("selectedCoordinates").textContent = "Location coordinates will appear here.";
     if (this.$("detailAQI")) this.$("detailAQI").textContent = "--";
     if (this.$("detailTemp")) this.$("detailTemp").textContent = "--";
@@ -847,18 +794,7 @@ class GinhawaApp {
     if (this.$("observationTime")) this.$("observationTime").textContent = "Observation time: --";
     this.setSelectedStatus(PollutionIndicator.FALLBACK, "No location selected");
     if (this.$("recommendation")) {
-      this.$("recommendation").querySelector("p").textContent = "Connect your OpenWeather API key and select a location to view the available information.";
-    }
-  }
-
-  restorePreselectedParamsOnly() {
-    const params = new URLSearchParams(window.location.search);
-    const selectedName = params.get("name");
-    const selectedLat = Number(params.get("lat"));
-    const selectedLon = Number(params.get("lon"));
-    if (selectedName && params.has("lat") && params.has("lon") && Number.isFinite(selectedLat) && Number.isFinite(selectedLon)) {
-      if (this.$("selectedName")) this.$("selectedName").textContent = selectedName;
-      if (this.$("selectedCoordinates")) this.$("selectedCoordinates").textContent = `Latitude ${selectedLat.toFixed(4)} · Longitude ${selectedLon.toFixed(4)}`;
+      this.$("recommendation").querySelector("p").textContent = "Connect your OpenWeather API key below and click anywhere on the map to inspect air pollution levels.";
     }
   }
 

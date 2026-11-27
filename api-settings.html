@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body data-page="regional-map">
@@ -54,7 +54,7 @@
           <div>
             <span class="eyebrow">GEOGRAPHIC VIEW</span>
             <h2>Regional monitoring map</h2>
-            <p>Select a monitoring point to inspect its latest available readings.</p>
+            <p>Click any place on the map or select a point to see its Green, Orange, or Red pollution indicator.</p>
           </div>
           <span class="map-status"><span class="tiny-pulse"></span> MAP READY</span>
         </div>
@@ -82,9 +82,9 @@
           </div>
           <div class="map-footer">
             <div class="legend">
-              <span><i class="legend-dot good"></i> Good / Fair</span>
-              <span><i class="legend-dot moderate"></i> Moderate</span>
-              <span><i class="legend-dot poor"></i> Poor / Very poor</span>
+              <span><i class="legend-dot good"></i> Green: Good / Fair</span>
+              <span><i class="legend-dot moderate"></i> Orange: Moderate</span>
+              <span><i class="legend-dot poor"></i> Red: Poor / Very poor</span>
               <span><i class="legend-dot no-data"></i> No data</span>
             </div>
             <span class="map-disclaimer">Markers represent sampled coordinates, not official monitoring stations.</span>
@@ -129,7 +129,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script src="script.js"></script>
+  <script src="./script.js"></script>
 </body>
 
 </html>

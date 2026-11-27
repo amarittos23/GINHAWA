@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body data-page="overview">
@@ -24,8 +24,7 @@
       <div class="side-label">WORKSPACE</div>
       <nav class="navigation" aria-label="Main navigation">
         <a class="nav-link active" href="index.html"><i data-lucide="layout-dashboard"></i> Overview</a>
-        <a class="nav-link" href="api-settings.html"><i data-lucide="map"></i> Regional map & API</a>
-        <a class="nav-link" href="location-details.html"><i data-lucide="map-pin"></i> Location details</a>
+        <a class="nav-link" href="map-explorer.html"><i data-lucide="map"></i> Map, Details & API</a>
       </nav>
       <div class="sidebar-note">
         <span class="note-icon"><i data-lucide="sprout"></i></span>
@@ -55,8 +54,8 @@
           <h2>Your surroundings have a story.<br>Discover what the data says.</h2>
           <p>GINHAWA brings regional air-quality and weather observations together, helping you explore environmental conditions across Northern Mindanao.</p>
           <div class="alternative-hero-actions">
-            <a class="banner-button" href="api-settings.html">Explore map & API <i data-lucide="arrow-up-right"></i></a>
-            <a class="hero-secondary-link" href="location-details.html">View location details <i data-lucide="arrow-up-right"></i></a>
+            <a class="banner-button" href="map-explorer.html">Open Map, Details & API <i data-lucide="arrow-up-right"></i></a>
+            <a class="hero-secondary-link" href="map-explorer.html#settings">Configure API Key <i data-lucide="key-round"></i></a>
           </div>
           <div class="hero-trust-line"><i data-lucide="shield-check"></i> Data-led exploration · Clear regional insights</div>
         </div>
@@ -74,7 +73,7 @@
         <div class="intro-mark"><i data-lucide="earth"></i></div>
         <div>
           <strong>One region. Many environmental stories.</strong>
-          <p>Start with a quick discovery, explore the map and API settings together, or inspect location details.</p>
+          <p>Start with a quick discovery or open the unified Map, Details & API workspace to inspect any location.</p>
         </div>
         <span class="intro-region">NORTHERN MINDANAO</span>
       </section>
@@ -98,11 +97,12 @@
           <div>
             <span class="discovery-kicker">START EXPLORING</span>
             <h3>Your environment, one click away.</h3>
-            <p>Jump into the parts of GINHAWA that interest you.</p>
+            <p>Jump directly into the interactive map, location metrics, or API setup.</p>
           </div>
           <div class="quick-link-list">
-            <a href="api-settings.html"><span><i data-lucide="map"></i></span>Regional map & API settings<i data-lucide="arrow-up-right"></i></a>
-            <a href="location-details.html"><span><i data-lucide="map-pin"></i></span>Location details<i data-lucide="arrow-up-right"></i></a>
+            <a href="map-explorer.html#regional-map"><span><i data-lucide="map"></i></span>Interactive Regional Map<i data-lucide="arrow-up-right"></i></a>
+            <a href="map-explorer.html#location-details"><span><i data-lucide="map-pin"></i></span>Selected Location Details<i data-lucide="arrow-up-right"></i></a>
+            <a href="map-explorer.html#settings"><span><i data-lucide="key-round"></i></span>OpenWeather API Connection<i data-lucide="arrow-up-right"></i></a>
           </div>
         </article>
       </section>
@@ -150,7 +150,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script src="script.js"></script>
+  <script src="./script.js"></script>
 </body>
 
 </html>
