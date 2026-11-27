@@ -6,302 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#123d2c">
-  <meta name="description" content="Discover environmental conditions across Northern Mindanao through GINHAWA.">
-  <meta name="description"
-    content="Explore air quality, weather observations, and environmental insights across Northern Mindanao with GINHAWA.">
+  <meta name="description" content="Explore air quality, weather observations, and environmental insights across Northern Mindanao with GINHAWA.">
   <title>GINHAWA | Overview</title>
   <link rel="preconnect" href="https://unpkg.com">
   <link rel="preconnect" href="https://tile.openstreetmap.org">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
-
-  <style>
-    .alternative-hero {
-      min-height: 290px;
-      padding: 36px 42px;
-      background: radial-gradient(circle at 77% 45%, #3f9665 0, #236b49 28%, transparent 52%), linear-gradient(115deg, #0d3324, #174d34 58%, #246b45);
-      border-radius: 20px
-    }
-
-    .alternative-hero .welcome-copy {
-      position: relative;
-      z-index: 2;
-      max-width: 650px
-    }
-
-    .alternative-hero .welcome-copy h2 {
-      font-size: clamp(25px, 3vw, 37px);
-      line-height: 1.2;
-      letter-spacing: -1.1px
-    }
-
-    .alternative-hero .welcome-copy p {
-      max-width: 530px;
-      font-size: 13px
-    }
-
-    .alternative-hero-actions {
-      display: flex;
-      align-items: center;
-      gap: 19px;
-      flex-wrap: wrap
-    }
-
-    .alternative-hero .banner-button {
-      padding: 12px 16px;
-      margin-top: 18px
-    }
-
-    .hero-secondary-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      margin-top: 18px;
-      color: #d8eee0;
-      text-decoration: none;
-      font-size: 11px;
-      font-weight: 700
-    }
-
-    .hero-secondary-link svg {
-      width: 14px;
-      height: 14px
-    }
-
-    .hero-trust-line {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      margin-top: 20px;
-      color: #b7d8c2;
-      font-size: 9px;
-      letter-spacing: .3px
-    }
-
-    .hero-trust-line svg {
-      width: 14px;
-      height: 14px
-    }
-
-    .alternative-hero-art {
-      position: relative;
-      width: 270px;
-      height: 220px;
-      flex: none;
-      display: grid;
-      place-items: center
-    }
-
-    .hero-earth {
-      position: relative;
-      z-index: 2;
-      width: 128px;
-      height: 128px;
-      display: grid;
-      place-items: center;
-      border: 1px solid #d6f2df88;
-      border-radius: 50%;
-      background: linear-gradient(145deg, #c7ebd2, #76bd8c);
-      color: #174a31;
-      box-shadow: 0 0 0 13px #ffffff0b, 0 0 55px #a4e4b64d
-    }
-
-    .hero-earth svg {
-      width: 73px;
-      height: 73px;
-      stroke-width: 1.2
-    }
-
-    .hero-orbit {
-      position: absolute;
-      border: 1px solid #d5f0dd3b;
-      border-radius: 50%;
-      transform: rotate(-25deg)
-    }
-
-    .orbit-one {
-      width: 230px;
-      height: 115px
-    }
-
-    .orbit-two {
-      width: 270px;
-      height: 160px;
-      transform: rotate(35deg)
-    }
-
-    .hero-leaf {
-      position: absolute;
-      z-index: 3;
-      width: 37px;
-      height: 37px;
-      display: grid;
-      place-items: center;
-      border: 1px solid #ffffff44;
-      border-radius: 12px;
-      background: #2c8054;
-      color: #e1f5e7;
-      box-shadow: 0 8px 22px #09271955
-    }
-
-    .hero-leaf svg {
-      width: 18px;
-      height: 18px
-    }
-
-    .leaf-one {
-      top: 27px;
-      right: 33px;
-      transform: rotate(12deg)
-    }
-
-    .leaf-two {
-      bottom: 27px;
-      left: 22px;
-      transform: rotate(-12deg)
-    }
-
-    .hero-coordinate {
-      position: absolute;
-      right: 0;
-      bottom: 8px;
-      color: #b8d8c2;
-      font: 700 9px/1.6 'DM Sans', sans-serif;
-      letter-spacing: 1px;
-      text-align: right
-    }
-
-    .intro-strip {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      margin-top: 16px;
-      padding: 14px 17px;
-      border: 1px solid #e2ece4;
-      border-radius: 13px;
-      background: linear-gradient(100deg, #edf7ef, #fff)
-    }
-
-    .intro-mark {
-      width: 38px;
-      height: 38px;
-      flex: none;
-      display: grid;
-      place-items: center;
-      border-radius: 11px;
-      background: #d9eddf;
-      color: #2a7949
-    }
-
-    .intro-mark svg {
-      width: 20px;
-      height: 20px
-    }
-
-    .intro-strip strong {
-      display: block;
-      color: #244832;
-      font: 800 12px Manrope, sans-serif
-    }
-
-    .intro-strip p {
-      margin-top: 4px;
-      color: #718078;
-      font-size: 10px;
-      line-height: 1.5
-    }
-
-    .intro-region {
-      margin-left: auto;
-      color: #7e9b86;
-      font-size: 8px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      white-space: nowrap
-    }
-
-    @media(max-width:850px) {
-      .alternative-hero {
-        padding: 28px 25px
-      }
-
-      .alternative-hero-art {
-        width: 180px;
-        transform: scale(.8);
-        margin-right: -15px
-      }
-    }
-
-    @media(max-width:650px) {
-      .alternative-hero {
-        min-height: 0
-      }
-
-      .alternative-hero-art {
-        display: none
-      }
-
-      .intro-region {
-        display: none
-      }
-
-      .intro-strip {
-        align-items: flex-start
-      }
-    }
-  </style>
-
-
-  <style>
-    /* Four-page navigation: only the selected workspace view is shown. */
-    body[data-page="overview"] #regional-map,
-    body[data-page="overview"] #location-details,
-    body[data-page="overview"] #settings {
-      display: none !important;
-    }
-
-    body[data-page="regional-map"] .alternative-hero,
-    body[data-page="regional-map"] .intro-strip,
-    body[data-page="regional-map"] .discovery-grid,
-    body[data-page="regional-map"] .main-content>.section-block:not(#regional-map) {
-      display: none !important;
-    }
-
-    body[data-page="location-details"] .alternative-hero,
-    body[data-page="location-details"] .intro-strip,
-    body[data-page="location-details"] .discovery-grid,
-    body[data-page="location-details"] .main-content>.section-block:not(#location-details) {
-      display: none !important;
-    }
-
-    body[data-page="api-settings"] .alternative-hero,
-    body[data-page="api-settings"] .intro-strip,
-    body[data-page="api-settings"] .discovery-grid,
-    body[data-page="api-settings"] .main-content>.section-block:not(#settings) {
-      display: none !important;
-    }
-
-    /* These two features have been removed from the product interface. */
-    #monitoring,
-    #regional-comparison {
-      display: none !important;
-    }
-
-    .page-heading p {
-      max-width: 620px
-    }
-
-    @media(max-width:700px) {
-      .topbar {
-        align-items: flex-start
-      }
-
-      .page-heading h1 {
-        font-size: 22px
-      }
-    }
-  </style>
-
 </head>
 
 <body data-page="overview">
@@ -314,9 +24,8 @@
       <div class="side-label">WORKSPACE</div>
       <nav class="navigation" aria-label="Main navigation">
         <a class="nav-link active" href="index.html"><i data-lucide="layout-dashboard"></i> Overview</a>
-        <a class="nav-link" href="regional-map.html"><i data-lucide="map"></i> Regional map</a>
+        <a class="nav-link" href="api-settings.html"><i data-lucide="map"></i> Regional map & API</a>
         <a class="nav-link" href="location-details.html"><i data-lucide="map-pin"></i> Location details</a>
-        <a class="nav-link" href="api-settings.html"><i data-lucide="sliders-horizontal"></i> API settings</a>
       </nav>
       <div class="sidebar-note">
         <span class="note-icon"><i data-lucide="sprout"></i></span>
@@ -328,18 +37,15 @@
 
     <main class="main-content">
       <header class="topbar">
-        <button class="icon-button mobile-menu" id="menuToggle" aria-label="Open menu"><i
-            data-lucide="menu"></i></button>
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="Open menu"><i data-lucide="menu"></i></button>
         <div class="page-heading">
           <div class="eyebrow">YOUR REGIONAL ENVIRONMENT GUIDE</div>
           <h1>Northern Mindanao overview</h1>
           <p>A welcoming snapshot of regional environmental conditions, discoveries, and available data.</p>
         </div>
         <div class="top-actions">
-          <div class="connection-pill"><span class="connection-dot" id="connectionDot"></span><span
-              id="connectionStatus">Not connected</span></div>
-          <button class="button button-primary" id="topRefresh"><i
-              data-lucide="refresh-cw"></i><span>Refresh</span></button>
+          <div class="connection-pill"><span class="connection-dot" id="connectionDot"></span><span id="connectionStatus">Not connected</span></div>
+          <button class="button button-primary" id="topRefresh" type="button"><i data-lucide="refresh-cw"></i><span>Refresh</span></button>
         </div>
       </header>
 
@@ -347,15 +53,12 @@
         <div class="welcome-copy">
           <span class="banner-kicker">BREATHE • EXPLORE • STAY INFORMED</span>
           <h2>Your surroundings have a story.<br>Discover what the data says.</h2>
-          <p>GINHAWA brings regional air-quality and weather observations together, helping you explore environmental
-            conditions across Northern Mindanao.</p>
+          <p>GINHAWA brings regional air-quality and weather observations together, helping you explore environmental conditions across Northern Mindanao.</p>
           <div class="alternative-hero-actions">
-            <a class="banner-button" href="regional-map.html">Explore the map <i data-lucide="arrow-up-right"></i></a>
-            <a class="hero-secondary-link" href="location-details.html">View location details <i
-                data-lucide="arrow-up-right"></i></a>
+            <a class="banner-button" href="api-settings.html">Explore map & API <i data-lucide="arrow-up-right"></i></a>
+            <a class="hero-secondary-link" href="location-details.html">View location details <i data-lucide="arrow-up-right"></i></a>
           </div>
-          <div class="hero-trust-line"><i data-lucide="shield-check"></i> Data-led exploration · Clear regional insights
-          </div>
+          <div class="hero-trust-line"><i data-lucide="shield-check"></i> Data-led exploration · Clear regional insights</div>
         </div>
         <div class="alternative-hero-art" aria-hidden="true">
           <div class="hero-orbit orbit-one"></div>
@@ -367,58 +70,47 @@
         </div>
       </section>
 
-
-
       <section class="intro-strip" aria-label="About GINHAWA">
         <div class="intro-mark"><i data-lucide="earth"></i></div>
-        <div><strong>One region. Many environmental stories.</strong>
-          <p>Start with a quick discovery, explore the map, or compare available observations between locations.</p>
+        <div>
+          <strong>One region. Many environmental stories.</strong>
+          <p>Start with a quick discovery, explore the map and API settings together, or inspect location details.</p>
         </div>
         <span class="intro-region">NORTHERN MINDANAO</span>
       </section>
 
       <section class="discovery-grid" aria-label="Explore GINHAWA">
         <article class="discovery-card fact-card">
-          <div class="discovery-card-top"><span class="discovery-icon"><i data-lucide="lightbulb"></i></span><span
-              class="discovery-tag">GINHAWA DISCOVERY</span></div>
+          <div class="discovery-card-top">
+            <span class="discovery-icon"><i data-lucide="lightbulb"></i></span>
+            <span class="discovery-tag">GINHAWA DISCOVERY</span>
+          </div>
           <p class="discovery-kicker">A LITTLE ENVIRONMENTAL KNOWLEDGE</p>
           <h3 id="factTitle">Small actions can make a difference</h3>
-          <p id="factText" class="discovery-copy" aria-live="polite">Trees help cool their surroundings by providing
-            shade and releasing water vapor through a process called transpiration.</p>
-          <div class="discovery-bottom"><span id="factCounter">DISCOVERY 1 OF 5</span><button class="text-action"
-              id="nextFact" type="button">Discover another <i data-lucide="arrow-right"></i></button></div>
-        </article>
-        <article class="discovery-card challenge-card">
-          <div class="discovery-card-top"><span class="discovery-icon challenge-icon"><i
-                data-lucide="sparkles"></i></span><span class="discovery-tag">QUICK CHALLENGE</span></div>
-          <p class="discovery-kicker">TEST YOUR ENVIRONMENTAL KNOWLEDGE</p>
-          <h3>What does PM2.5 describe?</h3>
-          <div class="quiz-options" id="quizOptions">
-            <button type="button" class="quiz-option" data-answer="wrong">A. The temperature outside</button>
-            <button type="button" class="quiz-option" data-answer="correct">B. Very tiny particles in the air</button>
-            <button type="button" class="quiz-option" data-answer="wrong">C. The amount of rainfall</button>
+          <p id="factText" class="discovery-copy" aria-live="polite">Trees help cool their surroundings by providing shade and releasing water vapor through a process called transpiration.</p>
+          <div class="discovery-bottom">
+            <span id="factCounter">DISCOVERY 1 OF 5</span>
+            <button class="text-action" id="nextFact" type="button">Discover another <i data-lucide="arrow-right"></i></button>
           </div>
-          <p class="quiz-feedback" id="quizFeedback" aria-live="polite">Choose an answer to reveal the explanation.</p>
         </article>
+
         <article class="quick-links-card">
-          <div><span class="discovery-kicker">START EXPLORING</span>
+          <div>
+            <span class="discovery-kicker">START EXPLORING</span>
             <h3>Your environment, one click away.</h3>
             <p>Jump into the parts of GINHAWA that interest you.</p>
           </div>
           <div class="quick-link-list">
-            <a href="regional-map.html"><span><i data-lucide="map"></i></span>Explore the map<i
-                data-lucide="arrow-up-right"></i></a>
-            <a href="location-details.html"><span><i data-lucide="map-pin"></i></span>Location details<i
-                data-lucide="arrow-up-right"></i></a>
-            <a href="api-settings.html"><span><i data-lucide="radio-tower"></i></span>Connect live data<i
-                data-lucide="arrow-up-right"></i></a>
+            <a href="api-settings.html"><span><i data-lucide="map"></i></span>Regional map & API settings<i data-lucide="arrow-up-right"></i></a>
+            <a href="location-details.html"><span><i data-lucide="map-pin"></i></span>Location details<i data-lucide="arrow-up-right"></i></a>
           </div>
         </article>
       </section>
 
       <section class="section-block">
         <div class="section-heading">
-          <div><span class="eyebrow">AT A GLANCE</span>
+          <div>
+            <span class="eyebrow">AT A GLANCE</span>
             <h2>Regional overview</h2>
             <p>Summary of the latest successful API observations.</p>
           </div>
@@ -426,29 +118,25 @@
         </div>
         <div class="stats-grid">
           <article class="stat-card">
-            <div class="stat-top"><span class="stat-icon green"><i data-lucide="wind"></i></span><span
-                class="stat-caption">AIR QUALITY</span></div>
+            <div class="stat-top"><span class="stat-icon green"><i data-lucide="wind"></i></span><span class="stat-caption">AIR QUALITY</span></div>
             <div class="stat-value" id="regionalAQI">--</div>
             <div class="stat-name" id="regionalStatus">No readings yet</div>
             <div class="stat-foot">OpenWeather category scale: 1–5</div>
           </article>
           <article class="stat-card">
-            <div class="stat-top"><span class="stat-icon blue"><i data-lucide="thermometer"></i></span><span
-                class="stat-caption">TEMPERATURE</span></div>
+            <div class="stat-top"><span class="stat-icon blue"><i data-lucide="thermometer"></i></span><span class="stat-caption">TEMPERATURE</span></div>
             <div class="stat-value" id="averageTemp">--</div>
             <div class="stat-name">Regional average</div>
             <div class="stat-foot">Degrees Celsius</div>
           </article>
           <article class="stat-card">
-            <div class="stat-top"><span class="stat-icon violet"><i data-lucide="droplets"></i></span><span
-                class="stat-caption">HUMIDITY</span></div>
+            <div class="stat-top"><span class="stat-icon violet"><i data-lucide="droplets"></i></span><span class="stat-caption">HUMIDITY</span></div>
             <div class="stat-value" id="averageHumidity">--</div>
             <div class="stat-name">Regional average</div>
             <div class="stat-foot">Relative humidity</div>
           </article>
           <article class="stat-card">
-            <div class="stat-top"><span class="stat-icon amber"><i data-lucide="radio-tower"></i></span><span
-                class="stat-caption">DATA COVERAGE</span></div>
+            <div class="stat-top"><span class="stat-icon amber"><i data-lucide="radio-tower"></i></span><span class="stat-caption">DATA COVERAGE</span></div>
             <div class="stat-value" id="successfulSamples">0/9</div>
             <div class="stat-name">Successful air samples</div>
             <div class="stat-foot" id="coverageFoot">9 configured sample points</div>
@@ -456,112 +144,7 @@
         </div>
       </section>
 
-      <section class="section-block" id="regional-map">
-        <div class="section-heading">
-          <div><span class="eyebrow">GEOGRAPHIC VIEW</span>
-            <h2>Regional monitoring map</h2>
-            <p>Select a monitoring point to inspect its latest available readings.</p>
-          </div>
-          <span class="map-status"><span class="tiny-pulse"></span> MAP READY</span>
-        </div>
-        <div class="map-panel">
-          <div class="map-toolbar">
-            <div class="search-box"><i data-lucide="search"></i><input id="searchInput" type="search"
-                placeholder="Search a city or location..." autocomplete="off"><button id="searchButton">Search</button>
-            </div>
-            <div class="map-actions">
-              <button class="button button-soft" id="locationButton"><i data-lucide="locate-fixed"></i> My
-                location</button>
-              <button class="button button-soft" id="resetMap"><i data-lucide="maximize"></i> Reset view</button>
-            </div>
-          </div>
-          <div id="searchResults" class="search-results" aria-live="polite"></div>
-          <div class="map-wrap">
-            <div id="map" aria-label="Interactive Northern Mindanao map"></div>
-            <div class="map-overlay-label"><span class="tiny-pulse"></span> NORTHERN MINDANAO</div>
-            <div class="map-zoom-hint">Click a point or tap anywhere on the map</div>
-          </div>
-          <div class="map-footer">
-            <div class="legend">
-              <span><i class="legend-dot good"></i> Good / Fair</span>
-              <span><i class="legend-dot moderate"></i> Moderate</span>
-              <span><i class="legend-dot poor"></i> Poor / Very poor</span>
-              <span><i class="legend-dot no-data"></i> No data</span>
-            </div>
-            <span class="map-disclaimer">Markers represent sampled coordinates, not official monitoring stations.</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="section-block" id="location-details">
-        <div class="section-heading">
-          <div><span class="eyebrow">LOCATION INSIGHTS</span>
-            <h2>Selected location</h2>
-            <p>Detailed environmental readings for your selected point.</p>
-          </div>
-          <span class="status-chip neutral" id="selectedStatus">No location selected</span>
-        </div>
-        <div class="details-panel">
-          <div class="selected-location-head">
-            <div><span class="detail-overline">CURRENT SELECTION</span>
-              <h3 id="selectedName">Choose a map point</h3>
-              <p id="selectedCoordinates">Location coordinates will appear here.</p>
-            </div>
-            <div class="weather-summary"><span id="weatherIcon"><i data-lucide="cloud-sun"></i></span><span
-                id="weatherDescription">Weather unavailable</span></div>
-          </div>
-          <div class="detail-metrics">
-            <article class="detail-metric"><span>Air quality category</span><strong
-                id="detailAQI">--</strong><small>Provider scale 1–5</small></article>
-            <article class="detail-metric"><span>Temperature</span><strong id="detailTemp">--</strong><small>Degrees
-                Celsius</small></article>
-            <article class="detail-metric"><span>Humidity</span><strong id="detailHumidity">--</strong><small>Relative
-                humidity</small></article>
-            <article class="detail-metric"><span>Wind speed</span><strong id="detailWind">--</strong><small>Meters per
-                second</small></article>
-            <article class="detail-metric"><span>PM2.5</span><strong id="detailPM25">--</strong><small>µg/m³</small>
-            </article>
-            <article class="detail-metric"><span>PM10</span><strong id="detailPM10">--</strong><small>µg/m³</small>
-            </article>
-          </div>
-          <div class="recommendation" id="recommendation"><i data-lucide="info"></i>
-            <div><strong>Outdoor information</strong>
-              <p>Connect your OpenWeather API key and select a location to view the available information.</p>
-            </div>
-          </div>
-          <div class="observation-line" id="observationTime">Observation time: --</div>
-        </div>
-      </section>
-      <section class="section-block" id="settings">
-        <div class="section-heading">
-          <div><span class="eyebrow">CONFIGURATION</span>
-            <h2>API connection</h2>
-            <p>Connect OpenWeather to retrieve live provider data.</p>
-          </div>
-        </div>
-        <div class="settings-panel">
-          <div class="settings-intro"><span class="settings-icon"><i data-lucide="key-round"></i></span>
-            <div>
-              <h3>OpenWeather API key</h3>
-              <p>Your key is held in temporary page memory and is not saved to browser storage by this app.</p>
-            </div>
-          </div>
-          <label for="apiKey">API KEY</label>
-          <div class="api-input-row"><input id="apiKey" type="password" placeholder="Paste your OpenWeather API key"
-              autocomplete="off" spellcheck="false"><button class="button button-soft"
-              id="toggleKey">Show</button><button class="button button-primary"
-              id="activateButton">Connect</button><button class="button button-danger-soft"
-              id="clearKeyButton">Clear</button></div>
-          <p id="apiMessage" class="api-message" role="status">API is not connected.</p>
-          <div class="privacy-note"><i data-lucide="shield-check"></i><span><strong>Privacy note:</strong> This project
-              does not write your key to localStorage, sessionStorage, cookies, or a database. Browser requests still
-              send the key to OpenWeather, and users with access to developer tools may inspect requests. Restrict your
-              key and do not publish it in source code.</span></div>
-        </div>
-      </section>
-
-      <footer class="page-footer">GINHAWA © 2026 · Smart Outdoor Safety and Environmental Monitoring<br><span>Map data ©
-          OpenStreetMap contributors · Environmental data provided by OpenWeather</span></footer>
+      <footer class="page-footer">GINHAWA © 2026 · Smart Outdoor Safety and Environmental Monitoring<br><span>Map data © OpenStreetMap contributors · Environmental data provided by OpenWeather</span></footer>
     </main>
   </div>
 

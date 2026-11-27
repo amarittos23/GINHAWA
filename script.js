@@ -1,6 +1,6 @@
 /* GINHAWA Environmental Dashboard
    Plain JavaScript + Leaflet + OpenWeather.
-   API keys are held in memory only; this is not a secure secret-storage method. */
+   Uses sessionStorage so the API key persists across pages during the current browser tab session. */
 
 "use strict";
 
@@ -8,8 +8,8 @@ const OPENWEATHER = "https://api.openweathermap.org";
 const REGION_CENTER = [8.35, 124.45];
 const REGION_ZOOM = 8;
 const REFRESH_INTERVAL = 10 * 60 * 1000;
+const SESSION_KEY_NAME = "ginhawa_owm_api_key";
 
-// These are approximate sample coordinates, not official monitoring stations.
 const samplePoints = [
   { id: 1, name: "Central sample point", lat: 8.4542, lon: 124.6319 },
   { id: 2, name: "Western sample point", lat: 8.2280, lon: 124.2452 },
@@ -27,7 +27,7 @@ let refreshTimer = null;
 let isRefreshing = false;
 let selectedLocation = null;
 let selectedMarker = null;
-let sampleMarkers = new Map();
+const sampleMarkers = new Map();
 let latestSamples = [];
 
 const $ = (id) => document.getElementById(id);
@@ -36,7 +36,7 @@ const apiMessage = $("apiMessage");
 const activateButton = $("activateButton");
 const refreshButtons = [$("topRefresh"), $("tableRefresh")].filter(Boolean);
 
-// Small interactive discovery area; it works even before API setup.
+// Discovery facts
 const environmentalFacts = [
   { title: "Small actions can make a difference", text: "Trees help cool their surroundings by providing shade and releasing water vapor through a process called transpiration." },
   { title: "Tiny particles can travel deep into the airways", text: "PM2.5 refers to fine particles with a diameter of 2.5 micrometers or smaller. It is one of the pollutants monitored in air-quality reports." },
@@ -44,40 +44,28 @@ const environmentalFacts = [
   { title: "Humidity tells us about moisture in the air", text: "Relative humidity describes how much water vapor is in the air compared with the maximum amount the air can hold at that temperature." },
   { title: "Local observations help tell a bigger story", text: "Comparing readings from different places can help people notice how environmental conditions vary across a region." }
 ];
-let currentFact = 0;
-const nextFactButton = document.getElementById("nextFact");
-if (nextFactButton) nextFactButton.addEventListener("click", () => {
-  currentFact = (currentFact + 1) % environmentalFacts.length;
-  const fact = environmentalFacts[currentFact];
-  document.getElementById("factTitle").textContent = fact.title;
-  document.getElementById("factText").textContent = fact.text;
-  document.getElementById("factCounter").textContent = `DISCOVERY ${currentFact + 1} OF ${environmentalFacts.length}`;
-});
-const quizOptions = document.getElementById("quizOptions");
-if (quizOptions) quizOptions.addEventListener("click", event => {
-  const option = event.target.closest(".quiz-option");
-  if (!option || option.disabled) return;
-  quizOptions.querySelectorAll(".quiz-option").forEach(item => {
-    item.classList.remove("correct-answer", "wrong-answer");
-    item.disabled = true;
-  });
-  const correct = option.dataset.answer === "correct";
-  option.classList.add(correct ? "correct-answer" : "wrong-answer");
-  if (!correct) quizOptions.querySelector('[data-answer="correct"]').classList.add("correct-answer");
-  document.getElementById("quizFeedback").textContent = correct
-    ? "Correct! PM2.5 means fine inhalable particles that are 2.5 micrometers wide or smaller."
-    : "Not quite. The correct answer is B: PM2.5 describes fine particles in the air that are 2.5 micrometers wide or smaller.";
-});
 
+let currentFact = 0;
+const nextFactButton = $("nextFact");
+if (nextFactButton) {
+  nextFactButton.addEventListener("click", () => {
+    currentFact = (currentFact + 1) % environmentalFacts.length;
+    const fact = environmentalFacts[currentFact];
+    $("factTitle").textContent = fact.title;
+    $("factText").textContent = fact.text;
+    $("factCounter").textContent = `DISCOVERY ${currentFact + 1} OF ${environmentalFacts.length}`;
+  });
+}
 
 function setMessage(message, type = "") {
+  if (!apiMessage) return;
   apiMessage.textContent = message;
   apiMessage.className = `api-message ${type}`.trim();
 }
 
 function setConnection(connected, label) {
-  $("connectionStatus").textContent = label;
-  $("connectionDot").classList.toggle("connected", connected);
+  if ($("connectionStatus")) $("connectionStatus").textContent = label;
+  if ($("connectionDot")) $("connectionDot").classList.toggle("connected", connected);
 }
 
 function getAQIStatus(aqi) {
@@ -147,26 +135,36 @@ function markerIcon(statusClass) {
   });
 }
 
-const map = L.map("map", { center: REGION_CENTER, zoom: REGION_ZOOM, minZoom: 6, maxZoom: 18 });
-const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(map);
+let map = null;
+if ($("map") && window.L) {
+  map = L.map("map", { center: REGION_CENTER, zoom: REGION_ZOOM, minZoom: 6, maxZoom: 18 });
+  const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
 
-osmLayer.on("tileerror", () => setMessage("Some map tiles could not load. Check your internet connection.", "error"));
+  osmLayer.on("tileerror", () => setMessage("Some map tiles could not load. Check your internet connection.", "error"));
 
-// Approximate visual coverage only. It is deliberately neutral and is not an AQI plume.
-L.circle(REGION_CENTER, {
-  radius: 125000,
-  color: "#54896a",
-  weight: 2,
-  dashArray: "7 7",
-  fillColor: "#8eb99a",
-  fillOpacity: 0.07,
-  interactive: false
-}).addTo(map);
+  L.circle(REGION_CENTER, {
+    radius: 125000,
+    color: "#54896a",
+    weight: 2,
+    dashArray: "7 7",
+    fillColor: "#8eb99a",
+    fillOpacity: 0.07,
+    interactive: false
+  }).addTo(map);
+
+  setTimeout(() => map.invalidateSize(), 150);
+
+  map.on("click", event => {
+    if (!apiKey) return setMessage("Connect your API key before selecting a map location.", "error");
+    loadSelectedLocation("Selected map location", event.latlng.lat, event.latlng.lng, false);
+  });
+}
 
 function renderSampleMarkers(samples) {
+  if (!map) return;
   samples.forEach((sample) => {
     const status = sample.air ? getAQIStatus(sample.air.main?.aqi) : getAQIStatus(null);
     const marker = sampleMarkers.get(sample.id);
@@ -177,7 +175,9 @@ function renderSampleMarkers(samples) {
     } else {
       const newMarker = L.marker([sample.lat, sample.lon], { icon: markerIcon(status.css) }).addTo(map);
       newMarker.bindPopup(popup);
-      newMarker.on("click", () => { loadSelectedLocation(sample.name, sample.lat, sample.lon, false); updateDetailsLink(sample.name, sample.lat, sample.lon); });
+      newMarker.on("click", () => {
+        loadSelectedLocation(sample.name, sample.lat, sample.lon, false);
+      });
       sampleMarkers.set(sample.id, newMarker);
     }
   });
@@ -190,13 +190,13 @@ function updateRegionalCards(samples) {
   const regionalCategory = medianCategory(aqiValues);
   const status = getAQIStatus(regionalCategory);
 
-  $("regionalAQI").textContent = regionalCategory ? `${regionalCategory}/5` : "--";
-  $("regionalStatus").textContent = regionalCategory ? `${status.name} · median category` : "No readings yet";
-  $("averageTemp").textContent = average(temperatures) == null ? "--" : `${average(temperatures).toFixed(1)}°C`;
-  $("averageHumidity").textContent = average(humidities) == null ? "--" : `${Math.round(average(humidities))}%`;
-  $("successfulSamples").textContent = `${aqiValues.length}/${samplePoints.length}`;
-  $("coverageFoot").textContent = `${temperatures.length} weather responses received`;
-  $("updatedLabel").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+  if ($("regionalAQI")) $("regionalAQI").textContent = regionalCategory ? `${regionalCategory}/5` : "--";
+  if ($("regionalStatus")) $("regionalStatus").textContent = regionalCategory ? `${status.name} · median category` : "No readings yet";
+  if ($("averageTemp")) $("averageTemp").textContent = average(temperatures) == null ? "--" : `${average(temperatures).toFixed(1)}°C`;
+  if ($("averageHumidity")) $("averageHumidity").textContent = average(humidities) == null ? "--" : `${Math.round(average(humidities))}%`;
+  if ($("successfulSamples")) $("successfulSamples").textContent = `${aqiValues.length}/${samplePoints.length}`;
+  if ($("coverageFoot")) $("coverageFoot").textContent = `${temperatures.length} weather responses received`;
+  if ($("updatedLabel")) $("updatedLabel").textContent = `Updated ${new Date().toLocaleTimeString()}`;
 }
 
 function renderSampleTable(samples) {
@@ -238,91 +238,13 @@ function renderSampleTable(samples) {
     action.textContent = "View";
     action.addEventListener("click", () => {
       loadSelectedLocation(sample.name, sample.lat, sample.lon);
-      $("location-details").scrollIntoView({ behavior: "smooth" });
+      if ($("location-details")) $("location-details").scrollIntoView({ behavior: "smooth" });
     });
     actionCell.appendChild(action);
     row.appendChild(actionCell);
     tbody.appendChild(row);
   });
 }
-
-
-function renderRegionalComparison(samples) {
-  const chart = $("comparisonChart");
-  if (!chart) return;
-  const metric = $("comparisonMetric")?.value || "aqi";
-  const config = {
-    aqi: {
-      label: "Air quality category",
-      description: "Provider category scale from 1 (Good) to 5 (Very poor). Lower category values indicate a better category.",
-      value: s => Number.isInteger(s.air?.main?.aqi) ? s.air.main.aqi : null,
-      display: v => `${v}/5`,
-      max: 5,
-      status: v => getAQIStatus(v).css
-    },
-    temp: {
-      label: "Temperature",
-      description: "Latest temperature returned by the weather API, in degrees Celsius.",
-      value: s => Number.isFinite(s.weather?.main?.temp) ? s.weather.main.temp : null,
-      display: v => `${v.toFixed(1)}°C`,
-      status: () => "moderate"
-    },
-    humidity: {
-      label: "Humidity",
-      description: "Latest relative humidity returned by the weather API, in percent.",
-      value: s => Number.isFinite(s.weather?.main?.humidity) ? s.weather.main.humidity : null,
-      display: v => `${Math.round(v)}%`,
-      status: () => "good"
-    }
-  }[metric];
-
-  $("comparisonDescription").textContent = config.description;
-  const ranked = samples
-    .map(sample => ({ name: sample.name, value: config.value(sample) }))
-    .filter(item => item.value !== null)
-    .sort((a, b) => metric === "aqi" ? a.value - b.value : b.value - a.value);
-
-  chart.replaceChildren();
-  if (!ranked.length) {
-    const empty = document.createElement("div");
-    empty.className = "comparison-empty";
-    empty.textContent = "No successful readings are available for this comparison yet.";
-    chart.appendChild(empty);
-    $("comparisonFoot").textContent = "No values are estimated or generated. Try refreshing the API data.";
-    return;
-  }
-
-  const maximumObserved = Math.max(...ranked.map(item => item.value));
-  const scaleMaximum = metric === "aqi" ? 5 : Math.max(maximumObserved, 1);
-  ranked.forEach(item => {
-    const row = document.createElement("div");
-    row.className = "comparison-row";
-
-    const name = document.createElement("div");
-    name.className = "comparison-place";
-    name.textContent = item.name;
-
-    const track = document.createElement("div");
-    track.className = "comparison-track";
-    track.setAttribute("role", "img");
-    track.setAttribute("aria-label", `${item.name}: ${config.display(item.value)}`);
-
-    const fill = document.createElement("div");
-    fill.className = `comparison-fill ${config.status(item.value)}`;
-    fill.style.width = `${Math.max(2, Math.min(100, (item.value / scaleMaximum) * 100))}%`;
-    track.appendChild(fill);
-
-    const value = document.createElement("div");
-    value.className = "comparison-value";
-    value.textContent = config.display(item.value);
-
-    row.append(name, track, value);
-    chart.appendChild(row);
-  });
-
-  $("comparisonFoot").textContent = `${ranked.length} of ${samples.length} sample points included · Sorted ${metric === "aqi" ? "from lower (better category) to higher category" : "from highest to lowest"} · Latest available API responses only.`;
-}
-
 
 async function fetchSample(point) {
   const result = { ...point, air: null, weather: null };
@@ -335,6 +257,16 @@ async function fetchSample(point) {
   return result;
 }
 
+function setRefreshButtonState(loading) {
+  refreshButtons.forEach(button => { button.disabled = loading; });
+  if ($("topRefresh")) {
+    $("topRefresh").innerHTML = loading
+      ? '<i data-lucide="loader-circle"></i><span>Refreshing</span>'
+      : '<i data-lucide="refresh-cw"></i><span>Refresh</span>';
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
 async function loadRegionalData() {
   if (!apiKey) {
     setMessage("Enter and connect your OpenWeather API key first.", "error");
@@ -342,20 +274,15 @@ async function loadRegionalData() {
   }
   if (isRefreshing) return;
   isRefreshing = true;
-  refreshButtons.forEach(button => { button.disabled = true; });
-  $("topRefresh").innerHTML = '<i data-lucide="loader-circle"></i><span>Refreshing</span>';
-
-  if (window.lucide) lucide.createIcons();
+  setRefreshButtonState(true);
 
   try {
     setMessage("Retrieving regional observations...", "");
-    // Requests are grouped by point; each point's two endpoints run together.
     const results = await Promise.all(samplePoints.map(fetchSample));
     latestSamples = results;
     updateRegionalCards(results);
     renderSampleMarkers(results);
     renderSampleTable(results);
-    renderRegionalComparison(results);
 
     const goodAir = results.filter(s => s.air).length;
     const goodWeather = results.filter(s => s.weather).length;
@@ -374,9 +301,7 @@ async function loadRegionalData() {
     setMessage(error.message, "error");
   } finally {
     isRefreshing = false;
-    refreshButtons.forEach(button => { button.disabled = false; });
-    $("topRefresh").innerHTML = '<i data-lucide="refresh-cw"></i><span>Refresh</span>';
-    if (window.lucide) lucide.createIcons();
+    setRefreshButtonState(false);
   }
 }
 
@@ -385,10 +310,15 @@ function updateDetailsLink(name, lat, lon) {
   if (!link) return;
   const params = new URLSearchParams({ name, lat: String(lat), lon: String(lon) });
   link.href = `location-details.html?${params.toString()}`;
+  const helperText = link.nextElementSibling;
+  if (helperText) {
+    helperText.textContent = `Selected: ${name} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+  }
 }
 
 function setSelectedStatus(status) {
   const chip = $("selectedStatus");
+  if (!chip) return;
   chip.textContent = status.name;
   chip.className = `status-chip ${status.css}`;
 }
@@ -400,47 +330,54 @@ async function loadSelectedLocation(name, lat, lon, moveMap = true) {
   }
   selectedLocation = { name, lat, lon };
   updateDetailsLink(name, lat, lon);
-  $("selectedName").textContent = name;
-  $("selectedCoordinates").textContent = `Latitude ${lat.toFixed(4)} · Longitude ${lon.toFixed(4)}`;
-  $("recommendation").querySelector("p").textContent = "Loading the latest available information...";
+  if ($("selectedName")) $("selectedName").textContent = name;
+  if ($("selectedCoordinates")) $("selectedCoordinates").textContent = `Latitude ${lat.toFixed(4)} · Longitude ${lon.toFixed(4)}`;
+  if ($("recommendation")) $("recommendation").querySelector("p").textContent = "Loading the latest available information...";
   setSelectedStatus({ name: "Loading", css: "neutral" });
-  if (moveMap) map.flyTo([lat, lon], 11, { duration: 1 });
+  if (moveMap && map) map.flyTo([lat, lon], 11, { duration: 1 });
 
   try {
     const [air, weather] = await Promise.all([getAirQuality(lat, lon), getWeather(lat, lon)]);
     const aqi = air.main?.aqi;
     const status = getAQIStatus(aqi);
     setSelectedStatus(status);
-    $("detailAQI").textContent = Number.isInteger(aqi) ? `${aqi}/5` : "--";
-    $("detailTemp").textContent = Number.isFinite(weather.main?.temp) ? `${weather.main.temp.toFixed(1)}°C` : "--";
-    $("detailHumidity").textContent = Number.isFinite(weather.main?.humidity) ? `${weather.main.humidity}%` : "--";
-    $("detailWind").textContent = Number.isFinite(weather.wind?.speed) ? `${weather.wind.speed} m/s` : "--";
-    $("detailPM25").textContent = Number.isFinite(air.components?.pm2_5) ? air.components.pm2_5.toFixed(2) : "--";
-    $("detailPM10").textContent = Number.isFinite(air.components?.pm10) ? air.components.pm10.toFixed(2) : "--";
+    if ($("detailAQI")) $("detailAQI").textContent = Number.isInteger(aqi) ? `${aqi}/5` : "--";
+    if ($("detailTemp")) $("detailTemp").textContent = Number.isFinite(weather.main?.temp) ? `${weather.main.temp.toFixed(1)}°C` : "--";
+    if ($("detailHumidity")) $("detailHumidity").textContent = Number.isFinite(weather.main?.humidity) ? `${weather.main.humidity}%` : "--";
+    if ($("detailWind")) $("detailWind").textContent = Number.isFinite(weather.wind?.speed) ? `${weather.wind.speed} m/s` : "--";
+    if ($("detailPM25")) $("detailPM25").textContent = Number.isFinite(air.components?.pm2_5) ? air.components.pm2_5.toFixed(2) : "--";
+    if ($("detailPM10")) $("detailPM10").textContent = Number.isFinite(air.components?.pm10) ? air.components.pm10.toFixed(2) : "--";
     const description = weather.weather?.[0]?.description || "Weather unavailable";
-    $("weatherDescription").textContent = description.charAt(0).toUpperCase() + description.slice(1);
-    $("recommendation").querySelector("p").textContent = status.advice;
-    $("observationTime").textContent = `Air-quality observation: ${formatTime(air.dt)} · Weather observation: ${formatTime(weather.dt)}`;
+    if ($("weatherDescription")) $("weatherDescription").textContent = description.charAt(0).toUpperCase() + description.slice(1);
+    if ($("recommendation")) $("recommendation").querySelector("p").textContent = status.advice;
+    if ($("observationTime")) $("observationTime").textContent = `Air-quality observation: ${formatTime(air.dt)} · Weather observation: ${formatTime(weather.dt)}`;
 
-    if (selectedMarker) map.removeLayer(selectedMarker);
-    selectedMarker = L.marker([lat, lon]).addTo(map);
-    selectedMarker.bindPopup(`<strong>${escapeHTML(name)}</strong><br>${escapeHTML(status.name)} · provider category`).openPopup();
+    if (map) {
+      if (selectedMarker) map.removeLayer(selectedMarker);
+      selectedMarker = L.marker([lat, lon]).addTo(map);
+      selectedMarker.bindPopup(`<strong>${escapeHTML(name)}</strong><br>${escapeHTML(status.name)} · provider category`).openPopup();
+    }
   } catch (error) {
     setSelectedStatus({ name: "Unavailable", css: "neutral" });
-    $("recommendation").querySelector("p").textContent = `Could not retrieve complete location details: ${error.message}`;
-    $("observationTime").textContent = "Observation time: unavailable";
+    if ($("recommendation")) $("recommendation").querySelector("p").textContent = `Could not retrieve complete location details: ${error.message}`;
+    if ($("observationTime")) $("observationTime").textContent = "Observation time: unavailable";
   }
 }
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[char]);
 }
 
 async function searchLocation() {
-  const query = $("searchInput").value.trim();
+  const query = $("searchInput")?.value.trim() || "";
   const resultsBox = $("searchResults");
+  if (!resultsBox) return;
   if (!query) {
     resultsBox.classList.remove("show");
     resultsBox.replaceChildren();
@@ -463,6 +400,7 @@ async function searchLocation() {
     }
     results.forEach(place => {
       const item = document.createElement("button");
+      item.type = "button";
       const title = document.createElement("strong");
       title.textContent = place.name;
       const detail = document.createElement("small");
@@ -471,7 +409,6 @@ async function searchLocation() {
       item.addEventListener("click", () => {
         resultsBox.classList.remove("show");
         loadSelectedLocation(place.name, place.lat, place.lon);
-        updateDetailsLink(place.name, place.lat, place.lon);
       });
       resultsBox.appendChild(item);
     });
@@ -483,136 +420,180 @@ async function searchLocation() {
   }
 }
 
-function activateApi() {
-  const key = apiKeyInput.value.trim();
+async function activateApi(keyOverride = null) {
+  const key = (typeof keyOverride === "string" ? keyOverride : apiKeyInput?.value || "").trim();
   if (!key) {
     setMessage("Please enter your OpenWeather API key.", "error");
     return;
   }
   apiKey = key;
-  activateButton.disabled = true;
-  activateButton.textContent = "Testing...";
-  getWeather(samplePoints[0].lat, samplePoints[0].lon)
-    .then(async () => {
-      setConnection(true, "Connected");
-      setMessage("API connection successful. Loading regional data...", "success");
-      await loadRegionalData();
-      const params = new URLSearchParams(window.location.search);
-      const selectedName = params.get("name");
-      const selectedLat = Number(params.get("lat"));
-      const selectedLon = Number(params.get("lon"));
-      if (selectedName && Number.isFinite(selectedLat) && Number.isFinite(selectedLon)) {
-        await loadSelectedLocation(selectedName, selectedLat, selectedLon, false);
-      }
-      if (refreshTimer) clearInterval(refreshTimer);
-      refreshTimer = setInterval(loadRegionalData, REFRESH_INTERVAL);
-    })
-    .catch(error => {
-      apiKey = "";
-      setConnection(false, "Not connected");
-      setMessage(`Connection failed: ${error.message}`, "error");
-      if (refreshTimer) clearInterval(refreshTimer);
-      refreshTimer = null;
-    })
-    .finally(() => {
+  if (apiKeyInput) apiKeyInput.value = key;
+  if (activateButton) {
+    activateButton.disabled = true;
+    activateButton.textContent = "Testing...";
+  }
+  try {
+    await getWeather(samplePoints[0].lat, samplePoints[0].lon);
+    sessionStorage.setItem(SESSION_KEY_NAME, key);
+    setConnection(true, "Connected");
+    setMessage("API connection successful. Loading regional data...", "success");
+    await loadRegionalData();
+
+    const params = new URLSearchParams(window.location.search);
+    const selectedName = params.get("name");
+    const selectedLat = Number(params.get("lat"));
+    const selectedLon = Number(params.get("lon"));
+    if (selectedName && params.has("lat") && params.has("lon") && Number.isFinite(selectedLat) && Number.isFinite(selectedLon)) {
+      await loadSelectedLocation(selectedName, selectedLat, selectedLon, false);
+    }
+
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(loadRegionalData, REFRESH_INTERVAL);
+  } catch (error) {
+    apiKey = "";
+    sessionStorage.removeItem(SESSION_KEY_NAME);
+    setConnection(false, "Not connected");
+    setMessage(`Connection failed: ${error.message}`, "error");
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = null;
+  } finally {
+    if (activateButton) {
       activateButton.disabled = false;
       activateButton.textContent = "Connect";
-    });
+    }
+  }
 }
 
 function clearApiKey() {
   apiKey = "";
-  apiKeyInput.value = "";
+  sessionStorage.removeItem(SESSION_KEY_NAME);
+  if (apiKeyInput) apiKeyInput.value = "";
   if (refreshTimer) clearInterval(refreshTimer);
   refreshTimer = null;
   latestSamples = [];
   setConnection(false, "Not connected");
-  setMessage("API key cleared from page memory.", "success");
-  $("regionalAQI").textContent = "--";
-  $("regionalStatus").textContent = "No readings yet";
-  $("averageTemp").textContent = "--";
-  $("averageHumidity").textContent = "--";
-  $("successfulSamples").textContent = `0/${samplePoints.length}`;
-  $("coverageFoot").textContent = `${samplePoints.length} configured sample points`;
-  $("updatedLabel").textContent = "Waiting for first update";
-  sampleMarkers.forEach(marker => map.removeLayer(marker));
+  setMessage("API key cleared from session.", "success");
+
+  if ($("regionalAQI")) $("regionalAQI").textContent = "--";
+  if ($("regionalStatus")) $("regionalStatus").textContent = "No readings yet";
+  if ($("averageTemp")) $("averageTemp").textContent = "--";
+  if ($("averageHumidity")) $("averageHumidity").textContent = "--";
+  if ($("successfulSamples")) $("successfulSamples").textContent = `0/${samplePoints.length}`;
+  if ($("coverageFoot")) $("coverageFoot").textContent = `${samplePoints.length} configured sample points`;
+  if ($("updatedLabel")) $("updatedLabel").textContent = "Waiting for first update";
+
+  sampleMarkers.forEach(marker => map && map.removeLayer(marker));
   sampleMarkers.clear();
   renderSampleTable([]);
-  renderRegionalComparison([]);
-  if (selectedMarker) map.removeLayer(selectedMarker);
+
+  if (selectedMarker && map) map.removeLayer(selectedMarker);
   selectedMarker = null;
   selectedLocation = null;
-  $("selectedName").textContent = "Choose a map point";
-  $("selectedCoordinates").textContent = "Location coordinates will appear here.";
-  $("detailAQI").textContent = $("detailTemp").textContent = $("detailHumidity").textContent = "--";
-  $("detailWind").textContent = $("detailPM25").textContent = $("detailPM10").textContent = "--";
-  $("weatherDescription").textContent = "Weather unavailable";
-  $("observationTime").textContent = "Observation time: --";
+
+  if ($("openLocationDetails")) {
+    $("openLocationDetails").href = "location-details.html";
+    const helperText = $("openLocationDetails").nextElementSibling;
+    if (helperText) helperText.textContent = "Select a point on the map first to inspect detailed metrics.";
+  }
+
+  if ($("selectedName")) $("selectedName").textContent = "Choose a map point";
+  if ($("selectedCoordinates")) $("selectedCoordinates").textContent = "Location coordinates will appear here.";
+  if ($("detailAQI")) $("detailAQI").textContent = "--";
+  if ($("detailTemp")) $("detailTemp").textContent = "--";
+  if ($("detailHumidity")) $("detailHumidity").textContent = "--";
+  if ($("detailWind")) $("detailWind").textContent = "--";
+  if ($("detailPM25")) $("detailPM25").textContent = "--";
+  if ($("detailPM10")) $("detailPM10").textContent = "--";
+  if ($("weatherDescription")) $("weatherDescription").textContent = "Weather unavailable";
+  if ($("observationTime")) $("observationTime").textContent = "Observation time: --";
   setSelectedStatus({ name: "No location selected", css: "neutral" });
-  $("recommendation").querySelector("p").textContent = "Connect your OpenWeather API key and select a location to view the available information.";
+  if ($("recommendation")) $("recommendation").querySelector("p").textContent = "Connect your OpenWeather API key and select a location to view the available information.";
 }
 
-if ($("comparisonMetric")) $("comparisonMetric").addEventListener("change", () => renderRegionalComparison(latestSamples));
-$("activateButton").addEventListener("click", activateApi);
-$("clearKeyButton").addEventListener("click", clearApiKey);
-$("toggleKey").addEventListener("click", () => {
-  const isHidden = apiKeyInput.type === "password";
-  apiKeyInput.type = isHidden ? "text" : "password";
-  $("toggleKey").textContent = isHidden ? "Hide" : "Show";
-});
-$("searchButton").addEventListener("click", searchLocation);
-$("searchInput").addEventListener("keydown", event => {
-  if (event.key === "Enter") searchLocation();
-});
-$("locationButton").addEventListener("click", () => {
-  if (!apiKey) return setMessage("Connect your API key first.", "error");
-  if (!navigator.geolocation) return setMessage("Geolocation is not supported by this browser.", "error");
-  const button = $("locationButton");
-  button.disabled = true;
-  button.textContent = "Locating...";
-  navigator.geolocation.getCurrentPosition(position => {
-    loadSelectedLocation("My current location", position.coords.latitude, position.coords.longitude);
-    $("location-details").scrollIntoView({ behavior: "smooth" });
-    button.disabled = false;
-    button.innerHTML = '<i data-lucide="locate-fixed"></i> My location';
-    if (window.lucide) lucide.createIcons();
-  }, error => {
-    setMessage(error.code === 1 ? "Location permission was denied." : "Could not retrieve your location.", "error");
-    button.disabled = false;
-    button.innerHTML = '<i data-lucide="locate-fixed"></i> My location';
-    if (window.lucide) lucide.createIcons();
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-});
-$("resetMap").addEventListener("click", () => {
-  map.flyTo(REGION_CENTER, REGION_ZOOM, { duration: 1 });
-  if (selectedMarker) {
-    map.removeLayer(selectedMarker);
-    selectedMarker = null;
-  }
-});
+if (activateButton) activateButton.addEventListener("click", () => activateApi());
+if ($("clearKeyButton")) $("clearKeyButton").addEventListener("click", clearApiKey);
+if ($("toggleKey") && apiKeyInput) {
+  $("toggleKey").addEventListener("click", () => {
+    const isHidden = apiKeyInput.type === "password";
+    apiKeyInput.type = isHidden ? "text" : "password";
+    $("toggleKey").textContent = isHidden ? "Hide" : "Show";
+  });
+}
+if ($("searchButton")) $("searchButton").addEventListener("click", searchLocation);
+if ($("searchInput")) {
+  $("searchInput").addEventListener("keydown", event => {
+    if (event.key === "Enter") searchLocation();
+  });
+}
+if ($("locationButton")) {
+  $("locationButton").addEventListener("click", () => {
+    if (!apiKey) return setMessage("Connect your API key first.", "error");
+    if (!navigator.geolocation) return setMessage("Geolocation is not supported by this browser.", "error");
+    const button = $("locationButton");
+    button.disabled = true;
+    button.textContent = "Locating...";
+    navigator.geolocation.getCurrentPosition(position => {
+      loadSelectedLocation("My current location", position.coords.latitude, position.coords.longitude);
+      if ($("location-details")) $("location-details").scrollIntoView({ behavior: "smooth" });
+      button.disabled = false;
+      button.innerHTML = '<i data-lucide="locate-fixed"></i> My location';
+      if (window.lucide) lucide.createIcons();
+    }, error => {
+      setMessage(error.code === 1 ? "Location permission was denied." : "Could not retrieve your location.", "error");
+      button.disabled = false;
+      button.innerHTML = '<i data-lucide="locate-fixed"></i> My location';
+      if (window.lucide) lucide.createIcons();
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+}
+if ($("resetMap") && map) {
+  $("resetMap").addEventListener("click", () => {
+    map.flyTo(REGION_CENTER, REGION_ZOOM, { duration: 1 });
+    if (selectedMarker) {
+      map.removeLayer(selectedMarker);
+      selectedMarker = null;
+    }
+    selectedLocation = null;
+    if ($("openLocationDetails")) {
+      $("openLocationDetails").href = "location-details.html";
+      const helperText = $("openLocationDetails").nextElementSibling;
+      if (helperText) helperText.textContent = "Select a point on the map first to inspect detailed metrics.";
+    }
+  });
+}
+
 refreshButtons.forEach(button => button.addEventListener("click", loadRegionalData));
-$("topRefresh").addEventListener("click", loadRegionalData);
 
-// Selecting an unmarked point on the map retrieves readings for its coordinates.
-map.on("click", event => {
-  if (!apiKey) return setMessage("Connect your API key before selecting a map location.", "error");
-  loadSelectedLocation("Selected map location", event.latlng.lat, event.latlng.lng, false);
-  updateDetailsLink("Selected map location", event.latlng.lat, event.latlng.lng);
-});
-
-// Responsive sidebar and active navigation state.
-$("menuToggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+if ($("menuToggle") && $("sidebar")) {
+  $("menuToggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+}
 document.querySelectorAll(".nav-link").forEach(link => {
   link.addEventListener("click", () => {
     document.querySelectorAll(".nav-link").forEach(item => item.classList.remove("active"));
     link.classList.add("active");
-    $("sidebar").classList.remove("open");
+    if ($("sidebar")) $("sidebar").classList.remove("open");
   });
 });
 
 window.addEventListener("pagehide", () => {
-  apiKey = "";
   if (refreshTimer) clearInterval(refreshTimer);
 });
 
 if (window.lucide) lucide.createIcons();
+
+// Restore session API key automatically on page load
+const savedSessionKey = sessionStorage.getItem(SESSION_KEY_NAME);
+if (savedSessionKey) {
+  if (apiKeyInput) apiKeyInput.value = savedSessionKey;
+  activateApi(savedSessionKey);
+} else {
+  // Show pre-selected location coordinates even if API isn't connected yet
+  const params = new URLSearchParams(window.location.search);
+  const selectedName = params.get("name");
+  const selectedLat = Number(params.get("lat"));
+  const selectedLon = Number(params.get("lon"));
+  if (selectedName && params.has("lat") && params.has("lon") && Number.isFinite(selectedLat) && Number.isFinite(selectedLon)) {
+    if ($("selectedName")) $("selectedName").textContent = selectedName;
+    if ($("selectedCoordinates")) $("selectedCoordinates").textContent = `Latitude ${selectedLat.toFixed(4)} · Longitude ${selectedLon.toFixed(4)}`;
+  }
+}
