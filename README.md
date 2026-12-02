@@ -1,4 +1,4 @@
-# GINHAWA
+# GINHAWA: A smart outdoor safety and environmental monitoring in northern mindanao.
 
 ## Files
 - `index.html` — overview dashboard
