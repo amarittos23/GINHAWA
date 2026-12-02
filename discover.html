@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#080f0d">
+  <meta name="description" content="Explore air quality, weather observations, and environmental insights across Northern Mindanao with GINHAWA.">
+  <title>GINHAWA | Discover Northern Mindanao</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body data-page="overview">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="index.html" aria-label="GINHAWA home">
+        <span class="brand-mark"><i data-lucide="leaf"></i></span>
+        <span><strong>GINHAWA</strong><small>Environmental Intelligence</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="navigation" aria-label="Main navigation">
+        <a class="nav-link active" href="index.html"><i data-lucide="layout-dashboard"></i> Overview</a>
+        <a class="nav-link" href="map-explorer.html"><i data-lucide="map"></i> Map Explorer</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="note-icon"><i data-lucide="sprout"></i></span>
+        <strong>Explore with awareness.</strong>
+        <p>Understand available environmental information and stay curious about the places around you.</p>
+      </div>
+      <div class="sidebar-footer">GINHAWA © 2026<br><span>Built for Northern Mindanao</span></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" type="button" aria-label="Open menu"><i data-lucide="menu"></i></button>
+        <div class="page-heading">
+          <div class="eyebrow">YOUR REGIONAL ENVIRONMENT GUIDE</div>
+          <h1>Discover Northern Mindanao</h1>
+          <p>Explore the places, weather, and air-quality observations around your region.</p>
+        </div>
+        <div class="top-actions">
+          <div class="connection-pill"><span class="connection-dot" id="connectionDot"></span><span id="connectionStatus">Not connected</span></div>
+          <button class="button button-primary" id="topRefresh" type="button"><i data-lucide="refresh-cw"></i><span>Refresh</span></button>
+        </div>
+      </header>
+
+      <section class="welcome-banner alternative-hero" id="overview">
+        <div class="welcome-copy">
+          <span class="banner-kicker">BREATHE • EXPLORE • STAY INFORMED</span>
+          <h2>Your surroundings have a story.<br>Discover what the data says.</h2>
+          <p>GINHAWA brings regional air-quality and weather observations together, helping you explore environmental conditions across Northern Mindanao.</p>
+          <div class="alternative-hero-actions">
+            <a class="banner-button" href="map-explorer.html#regional-map">Explore the map <i data-lucide="arrow-up-right"></i></a>
+            <a class="hero-secondary-link" href="map-explorer.html#settings">Configure API key <i data-lucide="key-round"></i></a>
+          </div>
+          <div class="hero-trust-line"><i data-lucide="shield-check"></i> Data-led exploration · Clear regional insights</div>
+        </div>
+        <div class="alternative-hero-art" aria-hidden="true">
+          <div class="hero-orbit orbit-one"></div>
+          <div class="hero-orbit orbit-two"></div>
+          <div class="hero-earth"><i data-lucide="globe-2"></i></div>
+          <span class="hero-leaf leaf-one"><i data-lucide="leaf"></i></span>
+          <span class="hero-leaf leaf-two"><i data-lucide="sprout"></i></span>
+          <span class="hero-coordinate">8.4542° N<br>124.6319° E</span>
+        </div>
+      </section>
+
+      <section class="intro-strip" aria-label="About GINHAWA">
+        <div class="intro-mark"><i data-lucide="earth"></i></div>
+        <div>
+          <strong>One region. Many environmental stories.</strong>
+          <p>Start with a quick discovery or open the Map Explorer to inspect any location.</p>
+        </div>
+        <span class="intro-region">NORTHERN MINDANAO</span>
+      </section>
+
+      <section class="discovery-grid" aria-label="Explore GINHAWA">
+        <article class="discovery-card fact-card">
+          <div class="discovery-card-top">
+            <span class="discovery-icon"><i data-lucide="lightbulb"></i></span>
+            <span class="discovery-tag">GINHAWA DISCOVERY</span>
+          </div>
+          <p class="discovery-kicker">A LITTLE ENVIRONMENTAL KNOWLEDGE</p>
+          <h3 id="factTitle">Small actions can make a difference</h3>
+          <p id="factText" class="discovery-copy" aria-live="polite">Trees help cool their surroundings by providing shade and releasing water vapor through a process called transpiration.</p>
+          <div class="discovery-bottom">
+            <span id="factCounter">DISCOVERY 1 OF 5</span>
+            <button class="text-action" id="nextFact" type="button">Discover another <i data-lucide="arrow-right"></i></button>
+          </div>
+        </article>
+
+        <article class="quick-links-card">
+          <div>
+            <span class="discovery-kicker">START EXPLORING</span>
+            <h3>Your environment, one click away.</h3>
+            <p>Jump into the parts of GINHAWA that interest you.</p>
+          </div>
+          <div class="quick-link-list">
+            <a href="map-explorer.html#regional-map"><span><i data-lucide="map"></i></span>Explore the map<i data-lucide="arrow-up-right"></i></a>
+            <a href="map-explorer.html#location-details"><span><i data-lucide="map-pin"></i></span>Location details<i data-lucide="arrow-up-right"></i></a>
+            <a href="map-explorer.html#settings"><span><i data-lucide="radio-tower"></i></span>Connect live data<i data-lucide="arrow-up-right"></i></a>
+          </div>
+        </article>
+      </section>
+
+      <footer class="page-footer">GINHAWA © 2026 · Smart Outdoor Safety and Environmental Monitoring<br><span>Map data © OpenStreetMap contributors · Environmental data provided by OpenWeather</span></footer>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="./script.js"></script>
+</body>
+
+</html>
